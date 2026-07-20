@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waterkwaliteit Logboek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --paper:#F2EFE4;
+    --paper-raised:#FBFAF4;
+    --ink:#16323A;
+    --ink-soft:#4B5F63;
+    --line:#C9C1AC;
+    --teal:#2E7D6B;
+    --teal-dark:#1B4B43;
+    --amber:#C97A2B;
+    --rust:#B94A3D;
+    --reed:#7A9B57;
+    --font-display:'Zilla Slab', serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(22,50,58,0.045) 28px);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 20px 80px;}
+
+  header.masthead{
+    border-bottom:3px double var(--ink);
+    padding-bottom:14px;
+    margin-bottom:26px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  header.masthead .title-block h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:2rem;
+    margin:0;
+    letter-spacing:0.2px;
+    color:var(--teal-dark);
+  }
+  header.masthead .title-block p{
+    margin:2px 0 0;
+    font-size:0.85rem;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+  }
+  header.masthead .stamp{
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    color:var(--ink-soft);
+    text-align:right;
+    border:1px solid var(--ink-soft);
+    padding:6px 10px;
+    border-radius:2px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:24px;
+  }
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:20px;
+    box-shadow:0 1px 0 rgba(22,50,58,0.06);
+  }
+  .card + .card{margin-top:20px;}
+
+  h2.section-title{
+    font-family:var(--font-display);
+    font-size:1.05rem;
+    margin:0 0 14px;
+    color:var(--teal-dark);
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  h2.section-title .idx{
+    font-family:var(--font-mono);
+    font-size:0.75rem;
+    color:var(--reed);
+  }
+
+  label{
+    display:block;
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+  }
+  .field{margin-bottom:14px;}
+  input, textarea{
+    width:100%;
+    font-family:var(--font-mono);
+    font-size:0.95rem;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:2px;
+    background:#fff;
+    color:var(--ink);
+  }
+  input:focus, textarea:focus{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+
+  button{
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:0.9rem;
+    padding:10px 16px;
+    border-radius:2px;
+    border:1px solid var(--teal-dark);
+    cursor:pointer;
+  }
+  button.primary{background:var(--teal-dark); color:#fff;}
+  button.primary:hover{background:var(--teal);}
+  button.ghost{background:transparent; color:var(--teal-dark);}
+  button.ghost:hover{background:rgba(46,125,107,0.08);}
+  button.danger{border-color:var(--rust); color:var(--rust); background:transparent;}
+  button.danger:hover{background:rgba(185,74,61,0.08);}
+  button:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+
+  .btn-row{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;}
+
+  /* Readout gauges */
+  .readouts{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:12px;
+    margin-bottom:18px;
+  }
+  @media (max-width:640px){ .readouts{grid-template-columns:repeat(2,1fr);} }
+  .readout{
+    border:1px solid var(--line);
+    border-left:5px solid var(--ink-soft);
+    border-radius:2px;
+    padding:10px 12px;
+    background:#fff;
+  }
+  .readout.goed{border-left-color:var(--teal);}
+  .readout.aandacht{border-left-color:var(--amber);}
+  .readout.kritiek{border-left-color:var(--rust);}
+  .readout .label{font-size:0.68rem; text-transform:uppercase; letter-spacing:0.6px; color:var(--ink-soft);}
+  .readout .value{font-family:var(--font-mono); font-size:1.35rem; font-weight:600; margin:2px 0;}
+  .readout .status{font-size:0.72rem; font-weight:600;}
+  .readout.goed .status{color:var(--teal);}
+  .readout.aandacht .status{color:var(--amber);}
+  .readout.kritiek .status{color:var(--rust);}
+
+  .overall{
+    font-family:var(--font-mono);
+    font-size:0.85rem;
+    padding:10px 14px;
+    border-radius:2px;
+    margin-bottom:16px;
+  }
+  .overall.goed{background:rgba(46,125,107,0.12); color:var(--teal-dark);}
+  .overall.aandacht{background:rgba(201,122,43,0.14); color:#7a4c15;}
+  .overall.kritiek{background:rgba(185,74,61,0.14); color:#7a2c22;}
+
+  .analysis-text{font-size:0.92rem; color:var(--ink); margin-bottom:6px;}
+  .analysis-text ul{margin:6px 0 0; padding-left:18px;}
+  .analysis-text li{margin-bottom:4px;}
+
+  table.history{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+  }
+  table.history th, table.history td{
+    padding:6px 8px;
+    text-align:left;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  table.history th{
+    text-transform:uppercase;
+    font-size:0.65rem;
+    letter-spacing:0.5px;
+    color:var(--ink-soft);
+    font-family:var(--font-body);
+    font-weight:600;
+  }
+  table.history tbody tr:hover{background:rgba(46,125,107,0.05);}
+  .del-btn{
+    background:none; border:none; color:var(--rust); cursor:pointer;
+    font-family:var(--font-body); font-size:0.72rem; padding:2px 6px;
+  }
+  .empty-note{color:var(--ink-soft); font-size:0.85rem; font-style:italic;}
+
+  .chart-wrap{margin-top:6px;}
+  canvas{max-width:100%;}
+
+  .disclaimer{
+    font-size:0.72rem;
+    color:var(--ink-soft);
+    border-top:1px dashed var(--line);
+    margin-top:22px;
+    padding-top:12px;
+  }
+
+  .footer-note{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:0.72rem;
+    margin-top:30px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="title-block">
+      <h1>Waterkwaliteit Logboek</h1>
+      <p>Oppervlaktewater &middot; HQ40d metingen</p>
+    </div>
+    <div class="stamp">HQ40d / PHC101 &middot; LDO101 &middot; CDC401</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: entry form -->
+    <div>
+      <div class="card">
+        <h2 class="section-title"><span class="idx">01</span> Nieuwe meting</h2>
+        <form id="entry-form">
+          <div class="field">
+            <label for="loc">Locatie / monsternaam</label>
+            <input type="text" id="loc" placeholder="bijv. Sloot noordzijde perceel" required>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="date">Datum</label>
+              <input type="date" id="date" required>
+            </div>
+            <div class="field">
+              <label for="time">Tijd</label>
+              <input type="time" id="time" required>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="ph">pH</label>
+              <input type="number" id="ph" step="0.01" placeholder="8.20" required>
+            </div>
+            <div class="field">
+              <label for="temp">Temperatuur (&deg;C)</label>
+              <input type="number" id="temp" step="0.1" placeholder="21.5" required>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="o2">Zuurstof (mg/L)</label>
+              <input type="number" id="o2" step="0.01" placeholder="8.44" required>
+            </div>
+            <div class="field">
+              <label for="o2sat">Zuurstofverzadiging (%)</label>
+              <input type="number" id="o2sat" step="0.1" placeholder="96.1" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ec">Geleidbaarheid EC (&micro;S/cm)</label>
+            <input type="number" id="ec" step="1" placeholder="478" required>
+          </div>
+          <div class="field">
+            <label for="notes">Opmerkingen (optioneel)</label>
+            <textarea id="notes" rows="2" placeholder="Weer, waterstand, bijzonderheden..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button type="submit" class="primary">Meting opslaan</button>
+            <button type="button" class="ghost" id="fill-demo">Voorbeeld invullen</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title"><span class="idx">02</span> Rapport</h2>
+        <p style="font-size:0.85rem; color:var(--ink-soft); margin-top:0;">
+          Genereert een PDF met de laatste meting, de analyse en de trend van alle opgeslagen metingen.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="primary" id="export-pdf">Download PDF-rapport</button>
+          <button type="button" class="danger" id="clear-data">Wis alle data</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: analysis + history -->
+    <div>
+      <div class="card">
+        <h2 class="section-title"><span class="idx">03</span> Analyse laatste meting</h2>
+        <div id="analysis-area">
+          <p class="empty-note">Nog geen metingen. Vul links een meting in om een analyse te zien.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title"><span class="idx">04</span> Trend over tijd</h2>
+        <div class="chart-wrap">
+          <canvas id="trend-chart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title"><span class="idx">05</span> Geschiedenis</h2>
+        <div id="history-area">
+          <p class="empty-note">Nog geen metingen opgeslagen.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="disclaimer">
+    De beoordeling in dit logboek is gebaseerd op algemene, indicatieve richtwaarden voor Nederlands zoet
+    oppervlaktewater (sloten, kanalen, meren) en dient als hulpmiddel bij eigen monitoring. Het vervangt geen
+    officiële KRW-toetsing, waterschapsnormen of laboratoriumanalyse. Alle gegevens worden alleen lokaal in
+    de browser opgeslagen (localStorage) en niet naar een server verstuurd.
+  </p>
+  <p class="footer-note">Waterkwaliteit Logboek &middot; gebouwd voor eigen veldmetingen</p>
+</div>
+
+<script>
+/* ---------- Storage ---------- */
+const STORAGE_KEY = 'waterkwaliteit_metingen_v1';
+
+function loadEntries(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveEntries(entries){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+/* ---------- Thresholds & analysis ---------- */
+// Indicatieve richtwaarden voor Nederlands zoet oppervlaktewater.
+function evalPH(v){
+  if(v >= 6.5 && v <= 8.5) return {status:'goed', note:'binnen het gangbare bereik voor zoet oppervlaktewater (6,5-8,5).'};
+  if((v >= 6.0 && v < 6.5) || (v > 8.5 && v <= 9.0)) return {status:'aandacht', note:'net buiten het gangbare bereik; de moeite waard om te blijven volgen.'};
+  return {status:'kritiek', note:'duidelijk buiten het gangbare bereik (6,5-8,5), kan wijzen op verontreiniging of sterke algengroei/fotosynthese.'};
+}
+function evalO2(v){
+  if(v >= 6) return {status:'goed', note:'ruim voldoende zuurstof voor een gezond watersysteem.'};
+  if(v >= 4) return {status:'aandacht', note:'aan de lage kant; bij warm weer kan dit verder dalen.'};
+  return {status:'kritiek', note:'laag zuurstofgehalte, risico op stress of sterfte bij vis en waterleven.'};
+}
+function evalO2Sat(v){
+  if(v >= 80 && v <= 120) return {status:'goed', note:'verzadiging in balans met de omgeving.'};
+  if((v >= 50 && v < 80) || (v > 120 && v <= 140)) return {status:'aandacht', note:'wijst mogelijk op verminderde beluchting of sterke algenactiviteit.'};
+  return {status:'kritiek', note:'sterk af van evenwicht, mogelijk zuurstoftekort of oververzadiging door algenbloei.'};
+}
+function evalEC(v){
+  if(v < 800) return {status:'goed', note:'past bij zoet Nederlands oppervlaktewater.'};
+  if(v < 1500) return {status:'aandacht', note:'verhoogd geleidingsvermogen, mogelijk invloed van zout, bemesting of lozing.'};
+  return {status:'kritiek', note:'hoog geleidingsvermogen, wijst op brak water of aanzienlijke verontreiniging.'};
+}
+function evalTemp(v){
+  if(v < 23) return {status:'goed', note:'normale temperatuur voor Nederlands oppervlaktewater.'};
+  if(v <= 25) return {status:'aandacht', note:'warm water houdt minder zuurstof vast; kan stress geven bij vis.'};
+  return {status:'kritiek', note:'hoge watertemperatuur, verhoogd risico op zuurstofstress voor waterleven.'};
+}
+
+const STATUS_RANK = {goed:0, aandacht:1, kritiek:2};
+const STATUS_LABEL = {goed:'Goed', aandacht:'Aandacht', kritiek:'Kritiek'};
+
+function analyseEntry(e){
+  const ph = evalPH(e.ph);
+  const o2 = evalO2(e.o2);
+  const o2sat = evalO2Sat(e.o2sat);
+  const ec = evalEC(e.ec);
+  const temp = evalTemp(e.temp);
+  const all = {ph, o2, o2sat, ec, temp};
+  let worst = 'goed';
+  Object.values(all).forEach(r => { if(STATUS_RANK[r.status] > STATUS_RANK[worst]) worst = r.status; });
+  return {all, overall: worst};
+}
+
+/* ---------- Render: readouts + analysis ---------- */
+function renderAnalysis(entry){
+  const area = document.getElementById('analysis-area');
+  if(!entry){
+    area.innerHTML = '<p class="empty-note">Nog geen metingen. Vul links een meting in om een analyse te zien.</p>';
+    return;
+  }
+  const {all, overall} = analyseEntry(entry);
+  const overallText = {
+    goed: 'Alle gemeten waarden liggen binnen het gangbare bereik voor Nederlands oppervlaktewater.',
+    aandacht: 'Eén of meer waarden vragen aandacht. Geen acute situatie, wel de moeite waard om te blijven volgen.',
+    kritiek: 'Eén of meer waarden wijken duidelijk af. Nader onderzoek of extra metingen worden aangeraden.'
+  }[overall];
+
+  const readoutHtml = `
+    <div class="readouts">
+      <div class="readout ${all.ph.status}">
+        <div class="label">pH</div>
+        <div class="value">${entry.ph.toFixed(2)}</div>
+        <div class="status">${STATUS_LABEL[all.ph.status]}</div>
+      </div>
+      <div class="readout ${all.o2.status}">
+        <div class="label">Zuurstof</div>
+        <div class="value">${entry.o2.toFixed(2)} <span style="font-size:0.6em;">mg/L</span></div>
+        <div class="status">${STATUS_LABEL[all.o2.status]}</div>
+      </div>
+      <div class="readout ${all.o2sat.status}">
+        <div class="label">O&sub2; verzadiging</div>
+        <div class="value">${entry.o2sat.toFixed(1)}%</div>
+        <div class="status">${STATUS_LABEL[all.o2sat.status]}</div>
+      </div>
+      <div class="readout ${all.ec.status}">
+        <div class="label">EC</div>
+        <div class="value">${Math.round(entry.ec)} <span style="font-size:0.6em;">&micro;S/cm</span></div>
+        <div class="status">${STATUS_LABEL[all.ec.status]}</div>
+      </div>
+    </div>
+  `;
+
+  const listHtml = `
+    <ul>
+      <li><strong>pH ${entry.ph.toFixed(2)}:</strong> ${all.ph.note}</li>
+      <li><strong>Zuurstof ${entry.o2.toFixed(2)} mg/L (${entry.o2sat.toFixed(1)}%):</strong> ${all.o2.note} ${all.o2sat.note}</li>
+      <li><strong>Geleidbaarheid ${Math.round(entry.ec)} &micro;S/cm:</strong> ${all.ec.note}</li>
+      <li><strong>Temperatuur ${entry.temp.toFixed(1)}&deg;C:</strong> ${all.temp.note}</li>
+    </ul>
+  `;
+
+  area.innerHTML = `
+    ${readoutHtml}
+    <div class="overall ${overall}"><strong>${STATUS_LABEL[overall]}.</strong> ${overallText}</div>
+    <div class="analysis-text">
+      <strong>${entry.loc}</strong> &mdash; ${entry.date} ${entry.time}
+      ${listHtml}
+    </div>
+  `;
+}
+
+/* ---------- Render: history table ---------- */
+function renderHistory(entries){
+  const area = document.getElementById('history-area');
+  if(entries.length === 0){
+    area.innerHTML = '<p class="empty-note">Nog geen metingen opgeslagen.</p>';
+    return;
+  }
+  const sorted = [...entries].sort((a,b) => (a.date+a.time) < (b.date+b.time) ? 1 : -1);
+  let rows = sorted.map(e => {
+    const {overall} = analyseEntry(e);
+    return `<tr>
+      <td>${e.date} ${e.time}</td>
+      <td>${e.loc}</td>
+      <td>${e.ph.toFixed(2)}</td>
+      <td>${e.o2.toFixed(2)}</td>
+      <td>${e.o2sat.toFixed(1)}</td>
+      <td>${Math.round(e.ec)}</td>
+      <td>${e.temp.toFixed(1)}</td>
+      <td style="color:var(--${overall==='goed'?'teal':overall==='aandacht'?'amber':'rust'});font-weight:600;">${STATUS_LABEL[overall]}</td>
+      <td><button class="del-btn" data-id="${e.id}">verwijder</button></td>
+    </tr>`;
+  }).join('');
+  area.innerHTML = `
+    <div style="overflow-x:auto;">
+    <table class="history">
+      <thead><tr>
+        <th>Datum</th><th>Locatie</th><th>pH</th><th>O&sub2; mg/L</th><th>O&sub2; %</th><th>EC</th><th>Temp</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    </div>
+  `;
+  area.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      let entries = loadEntries().filter(e => e.id !== id);
+      saveEntries(entries);
+      refreshAll();
+    });
+  });
+}
+
+/* ---------- Render: trend chart ---------- */
+let trendChart = null;
+function renderChart(entries){
+  const sorted = [...entries].sort((a,b) => (a.date+a.time) > (b.date+b.time) ? 1 : -1);
+  const labels = sorted.map(e => e.date);
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  if(trendChart) trendChart.destroy();
+  if(sorted.length === 0) return;
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'pH', data: sorted.map(e=>e.ph), yAxisID:'y', borderColor:'#2E7D6B', backgroundColor:'#2E7D6B', tension:0.25},
+        {label:'O2 mg/L', data: sorted.map(e=>e.o2), yAxisID:'y', borderColor:'#7A9B57', backgroundColor:'#7A9B57', tension:0.25},
+        {label:'EC µS/cm', data: sorted.map(e=>e.ec), yAxisID:'y1', borderColor:'#C97A2B', backgroundColor:'#C97A2B', tension:0.25},
+        {label:'Temp °C', data: sorted.map(e=>e.temp), yAxisID:'y', borderColor:'#B94A3D', backgroundColor:'#B94A3D', tension:0.25},
+      ]
+    },
+    options: {
+      responsive:true,
+      interaction:{mode:'index', intersect:false},
+      scales:{
+        y:{ position:'left', title:{display:true, text:'pH / mg/L / °C'} },
+        y1:{ position:'right', title:{display:true, text:'µS/cm'}, grid:{drawOnChartArea:false} }
+      },
+      plugins:{ legend:{position:'bottom', labels:{font:{family:'IBM Plex Sans', size:11}}} }
+    }
+  });
+}
+
+/* ---------- Refresh everything ---------- */
+function refreshAll(){
+  const entries = loadEntries();
+  const sorted = [...entries].sort((a,b) => (a.date+a.time) < (b.date+b.time) ? 1 : -1);
+  renderAnalysis(sorted[0] || null);
+  renderHistory(entries);
+  renderChart(entries);
+}
+
+/* ---------- Form handling ---------- */
+document.getElementById('entry-form').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    loc: document.getElementById('loc').value.trim(),
+    date: document.getElementById('date').value,
+    time: document.getElementById('time').value,
+    ph: parseFloat(document.getElementById('ph').value),
+    temp: parseFloat(document.getElementById('temp').value),
+    o2: parseFloat(document.getElementById('o2').value),
+    o2sat: parseFloat(document.getElementById('o2sat').value),
+    ec: parseFloat(document.getElementById('ec').value),
+    notes: document.getElementById('notes').value.trim()
+  };
+  const entries = loadEntries();
+  entries.push(entry);
+  saveEntries(entries);
+  refreshAll();
+  ev.target.reset();
+  setDefaultDateTime();
+});
+
+document.getElementById('fill-demo').addEventListener('click', function(){
+  document.getElementById('loc').value = 'Sloot, voorbeeldlocatie';
+  document.getElementById('ph').value = 8.20;
+  document.getElementById('temp').value = 21.5;
+  document.getElementById('o2').value = 8.44;
+  document.getElementById('o2sat').value = 96.1;
+  document.getElementById('ec').value = 478;
+});
+
+document.getElementById('clear-data').addEventListener('click', function(){
+  if(confirm('Weet je zeker dat je alle opgeslagen metingen wilt wissen? Dit kan niet ongedaan worden gemaakt.')){
+    localStorage.removeItem(STORAGE_KEY);
+    refreshAll();
+  }
+});
+
+function setDefaultDateTime(){
+  const now = new Date();
+  document.getElementById('date').value = now.toISOString().slice(0,10);
+  document.getElementById('time').value = now.toTimeString().slice(0,5);
+}
+
+/* ---------- PDF export ---------- */
+document.getElementById('export-pdf').addEventListener('click', function(){
+  const entries = loadEntries();
+  if(entries.length === 0){
+    alert('Er is nog geen meting om te rapporteren. Vul eerst een meting in.');
+    return;
+  }
+  const sorted = [...entries].sort((a,b) => (a.date+a.time) < (b.date+b.time) ? 1 : -1);
+  const latest = sorted[0];
+  const {all, overall} = analyseEntry(latest);
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  const marginX = 18;
+  let y = 20;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(27,75,67);
+  doc.text('Waterkwaliteit Rapport', marginX, y);
+  y += 6;
+  doc.setDrawColor(27,75,67);
+  doc.setLineWidth(0.6);
+  doc.line(marginX, y, 210 - marginX, y);
+  y += 8;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(60,60,60);
+  doc.text(`Locatie: ${latest.loc}`, marginX, y); y += 5;
+  doc.text(`Datum / tijd meting: ${latest.date} ${latest.time}`, marginX, y); y += 5;
+  doc.text(`Gegenereerd op: ${new Date().toLocaleString('nl-NL')}`, marginX, y); y += 10;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(27,75,67);
+  doc.text('Gemeten waarden', marginX, y); y += 7;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(30,30,30);
+  const rows = [
+    ['pH', latest.ph.toFixed(2), STATUS_LABEL[all.ph.status]],
+    ['Zuurstof (mg/L)', latest.o2.toFixed(2), STATUS_LABEL[all.o2.status]],
+    ['Zuurstofverzadiging (%)', latest.o2sat.toFixed(1), STATUS_LABEL[all.o2sat.status]],
+    ['Geleidbaarheid EC (µS/cm)', Math.round(latest.ec).toString(), STATUS_LABEL[all.ec.status]],
+    ['Temperatuur (°C)', latest.temp.toFixed(1), STATUS_LABEL[all.temp.status]],
+  ];
+  rows.forEach(r => {
+    doc.text(r[0], marginX, y);
+    doc.text(r[1], marginX + 85, y);
+    doc.text(r[2], marginX + 125, y);
+    y += 6;
+  });
+  y += 4;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(27,75,67);
+  doc.text(`Algehele beoordeling: ${STATUS_LABEL[overall]}`, marginX, y);
+  y += 8;
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(30,30,30);
+  const notesToPrint = [
+    `pH ${latest.ph.toFixed(2)}: ${all.ph.note}`,
+    `Zuurstof ${latest.o2.toFixed(2)} mg/L / ${latest.o2sat.toFixed(1)}%: ${all.o2.note} ${all.o2sat.note}`,
+    `Geleidbaarheid ${Math.round(latest.ec)} µS/cm: ${all.ec.note}`,
+    `Temperatuur ${latest.temp.toFixed(1)}°C: ${all.temp.note}`,
+  ];
+  notesToPrint.forEach(t => {
+    const lines = doc.splitTextToSize(t, 210 - marginX*2);
+    doc.text(lines, marginX, y);
+    y += lines.length * 5 + 2;
+  });
+
+  if(latest.notes){
+    y += 3;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Opmerkingen veldwerk:', marginX, y); y += 5;
+    doc.setFont('helvetica', 'normal');
+    const lines = doc.splitTextToSize(latest.notes, 210 - marginX*2);
+    doc.text(lines, marginX, y);
+    y += lines.length * 5 + 4;
+  }
+
+  // Trend chart image, if more than 1 entry
+  if(entries.length > 1 && trendChart){
+    y += 4;
+    if(y > 220){ doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(27,75,67);
+    doc.text('Trend over tijd', marginX, y); y += 6;
+    const imgData = document.getElementById('trend-chart').toDataURL('image/png', 1.0);
+    const imgWidth = 210 - marginX*2;
+    const imgHeight = imgWidth * 0.45;
+    doc.addImage(imgData, 'PNG', marginX, y, imgWidth, imgHeight);
+    y += imgHeight + 8;
+  }
+
+  // History table (all entries)
+  if(y > 240){ doc.addPage(); y = 20; }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(27,75,67);
+  doc.text('Alle metingen', marginX, y); y += 7;
+
+  doc.setFontSize(8.5);
+  doc.setTextColor(30,30,30);
+  const headers = ['Datum', 'Tijd', 'Locatie', 'pH', 'O2 mg/L', 'O2 %', 'EC', 'Temp', 'Status'];
+  const colX = [marginX, marginX+16, marginX+30, marginX+70, marginX+82, marginX+100, marginX+114, marginX+128, marginX+142];
+  doc.setFont('helvetica', 'bold');
+  headers.forEach((h,i) => doc.text(h, colX[i], y));
+  y += 5;
+  doc.setDrawColor(200,200,200);
+  doc.line(marginX, y-3, 210-marginX, y-3);
+  doc.setFont('helvetica', 'normal');
+  sorted.slice().reverse().forEach(e => {
+    if(y > 280){ doc.addPage(); y = 20; }
+    const st = analyseEntry(e).overall;
+    const vals = [e.date, e.time, e.loc.slice(0,18), e.ph.toFixed(2), e.o2.toFixed(2), e.o2sat.toFixed(1), Math.round(e.ec).toString(), e.temp.toFixed(1), STATUS_LABEL[st]];
+    vals.forEach((v,i) => doc.text(String(v), colX[i], y));
+    y += 5;
+  });
+
+  y += 8;
+  if(y > 270){ doc.addPage(); y = 20; }
+  doc.setFontSize(7.5);
+  doc.setTextColor(120,120,120);
+  const disclaimer = 'Deze beoordeling is gebaseerd op algemene, indicatieve richtwaarden voor Nederlands zoet oppervlaktewater en vervangt geen officiele KRW-toetsing, waterschapsnormen of laboratoriumanalyse.';
+  const dLines = doc.splitTextToSize(disclaimer, 210 - marginX*2);
+  doc.text(dLines, marginX, y);
+
+  const fname = `waterkwaliteit-rapport-${latest.date}.pdf`;
+  doc.save(fname);
+});
+
+/* ---------- Init ---------- */
+setDefaultDateTime();
+refreshAll();
+</script>
+</body>
+</html>
